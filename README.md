@@ -1,20 +1,20 @@
 # timeseries-demand-forecasting
 
-[![CI](https://github.com/chandan-jha1/timeseries-demand-forecasting/actions/workflows/ci.yml/badge.svg)](https://github.com/chandan-jha1/timeseries-demand-forecasting/actions/workflows/ci.yml)
-![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
-![scikit-learn](https://img.shields.io/badge/scikit--learn-Classical%20ML-F7931E?logo=scikitlearn&logoColor=white)
+Weekly demand forecasting benchmark using classical ML on a synthetic retail-like series (`data/synthetic_demand.csv`: trend, annual seasonality, promo/price effects, holiday spikes).
 
-End-to-end **classical machine learning time-series forecasting** pipeline featuring strictly **leakage-free lag/rolling features**, **expanding-window chronological backtesting**, **quantile prediction intervals (`P10/P50/P90`)**, and automated **target-leakage unit tests**.
+Main things tested here:
+- Strictly past-only lag and `shift(1)` rolling features (verified by `test_zero_target_leakage`).
+- 5-fold expanding-window CV (`TimeSeriesSplit`) instead of random splits.
+- `DetrendedGBR`: fits a linear trend with `Ridge` inside each training fold, then boosts residuals with GBR so trees can extrapolate trend properly.
+- `P10 / P50 / P90` quantile intervals on a 20-week chronological holdout.
 
-> **Note:** Uses a 100% synthetic weekly demand series (`data/synthetic_demand.csv`) with trend, annual seasonality, promotions, holiday spikes, and price elasticity — no proprietary or client data is included.
+Notes on feature choices and metrics are in [docs/METHODOLOGY.md](docs/METHODOLOGY.md).
 
-## Visual Benchmarks
+## Backtest results
 
 ![Model Comparison](docs/model_comparison.png)
 
 ![Forecast vs Actual Holdout](docs/forecast_vs_actual.png)
-
-## 5-Fold Expanding-Window Backtest Results
 
 ```text
 Model                   RMSE       MAE   WMAPE%   sMAPE%       R2
@@ -28,34 +28,13 @@ SeasonalNaive         189.32    150.68   10.52%   11.06%   0.1566
 Quantile Holdout (20 wks): P50 RMSE=85.54 | P10-P90 Coverage=65.0%
 ```
 
-*Key insight:* Regularized `Ridge` cuts RMSE **49.3%** vs. `SeasonalNaive` because it cleanly extrapolates the linear upward trend, while `DetrendedGBR` (linear trend + Gradient Boosting residuals) cuts holdout P50 RMSE from `105.60` down to **`85.54`** compared to raw tree boosting.
+`Ridge` wins overall on 5-fold CV because the series has a steady linear trend (`49%` lower RMSE than `SeasonalNaive`). On the 20-week holdout, detrending cut Quantile GBR's P50 RMSE from `105.60` down to `85.54`.
 
-## Architecture
-
-```mermaid
-flowchart LR
-    A["Weekly Demand CSV (trend, seasonality, promo, price, holiday)"] --> B["Leakage-Free Features (lags, shift(1) rolling stats, sin/cos calendar)"]
-    B --> C["5-Fold Expanding-Window Backtest (TimeSeriesSplit)"]
-    C --> D["Seasonal Naive vs. Ridge vs. RandomForest vs. GradientBoosting"]
-    B --> E["Quantile GBR (P10 / P50 / P90 Holdout Intervals)"]
-    D & E --> F["RMSE / MAE / WMAPE / sMAPE / R2 / Coverage"]
-```
-
-## Quickstart
+## Run locally
 
 ```bash
-git clone https://github.com/chandan-jha1/timeseries-demand-forecasting.git
-cd timeseries-demand-forecasting
 pip install -e ".[plots]"
-
-# Run unit tests (includes automated zero-leakage check)
 python3 -m unittest discover -s tests -v
-
-# Run full 5-fold backtest + quantile holdout CLI
 python3 -m ts_forecasting.benchmark --data data/synthetic_demand.csv --holdout 20
-
-# Regenerate synthetic dataset and charts
 PYTHONPATH=src python3 scripts/generate_charts.py
 ```
-
-See [docs/METHODOLOGY.md](docs/METHODOLOGY.md) for leakage-prevention guarantees, WMAPE rationale, and quantile interval calibration details.

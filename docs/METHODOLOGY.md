@@ -17,7 +17,7 @@ All models are evaluated using chronological `TimeSeriesSplit(n_splits=5, test_s
 
 ## 3. Why Detrended Gradient Boosting?
 
-Standard tree ensembles (`RandomForest`, `GradientBoosting`) cannot extrapolate linear trends beyond the maximum target seen during training. `DetrendedGBR` fits a regularized linear trend (`Ridge` on `trend_idx`) strictly inside each training fold, then trains Gradient Boosting on the residuals—giving both crisp trend extrapolation and nonlinear promo/holiday interactions.
+Standard tree ensembles (`RandomForest`, `GradientBoosting`) cannot extrapolate linear trends beyond the maximum target seen during training. `DetrendedGBR` fits a regularized linear trend (`Ridge` on `trend_idx`) inside each training fold, then trains Gradient Boosting on the residuals, giving both trend extrapolation and nonlinear promo/holiday interactions.
 
 ## 4. Uncertainty Intervals (P10 / P50 / P90)
 

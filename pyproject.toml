@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "timeseries-demand-forecasting"
+version = "0.1.0"
+description = "Classical ML time-series demand forecasting with leakage-free lag/rolling features, expanding-window backtesting, quantile prediction intervals (P10/P50/P90), and visual benchmarks."
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+authors = [{name = "Chandan Jha"}]
+dependencies = [
+    "numpy>=1.24",
+    "pandas>=2.0",
+    "scikit-learn>=1.3",
+]
+
+[project.optional-dependencies]
+plots = ["matplotlib>=3.7"]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+ts-benchmark = "ts_forecasting.benchmark:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
